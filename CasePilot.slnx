@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CasePilot.Api/CasePilot.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CasePilot.SharedKernel/CasePilot.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Agents/">
+    <Project Path="src/Modules/Agents/CasePilot.Modules.Agents.Contracts/CasePilot.Modules.Agents.Contracts.csproj" />
+    <Project Path="src/Modules/Agents/CasePilot.Modules.Agents/CasePilot.Modules.Agents.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Cases/">
+    <Project Path="src/Modules/Cases/CasePilot.Modules.Cases.Contracts/CasePilot.Modules.Cases.Contracts.csproj" />
+    <Project Path="src/Modules/Cases/CasePilot.Modules.Cases/CasePilot.Modules.Cases.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CasePilot.ArchitectureTests/CasePilot.ArchitectureTests.csproj" />
+    <Project Path="tests/CasePilot.IntegrationTests/CasePilot.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Agents/">
+    <Project Path="tests/Agents/CasePilot.Modules.Agents.Tests/CasePilot.Modules.Agents.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Cases/">
+    <Project Path="tests/Cases/CasePilot.Modules.Cases.Tests/CasePilot.Modules.Cases.Tests.csproj" />
+  </Folder>
+</Solution>
