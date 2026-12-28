@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run in progress. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Format and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore CasePilot.slnx
+      - name: Check formatting
+        run: dotnet format CasePilot.slnx --verify-no-changes --no-restore
+      - name: Build with warnings as errors
+        run: dotnet build CasePilot.slnx --no-restore -c Release -warnaserror
+
+  # ADR 0010: unit, architecture and integration tests on every pull request.
+  test:
+    name: ${{ matrix.suite.name }} tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - { name: Cases, path: tests/Cases/CasePilot.Modules.Cases.Tests }
+          - { name: Agents, path: tests/Agents/CasePilot.Modules.Agents.Tests }
+          - { name: Architecture, path: tests/CasePilot.ArchitectureTests }
+          - { name: Integration, path: tests/CasePilot.IntegrationTests }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Test
+        run: >
+          dotnet test ${{ matrix.suite.path }} -c Release
+          --logger trx --collect "XPlat Code Coverage" --results-directory results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.suite.name }}
+          path: results
+          retention-days: 14
+
+  packages:
+    name: Vulnerable packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore CasePilot.slnx
+      - name: Fail on a known vulnerability, direct or transitive
+        run: |
+          set -o pipefail
+          dotnet list CasePilot.slnx package --vulnerable --include-transitive --format json | tee packages.json
+          test "$(jq '[.. | .vulnerabilities? // empty | .[]] | length' packages.json)" -eq 0
+
+  # The one check branch protection needs, whatever jobs are added above.
+  ci:
+    name: CI
+    if: always()
+    needs: [build, test, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job must have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done
